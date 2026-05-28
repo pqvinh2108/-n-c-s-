@@ -132,9 +132,35 @@
                                     <span class="text-secondary small">Phí giao hàng:</span>
                                     <span class="text-success fw-semibold small"><i class="bi bi-lightning-charge-fill me-1"></i>Miễn phí</span>
                                 </div>
+                                @if (ViewBag.CustomerPoints != null && ViewBag.CustomerPoints > 0)
+                                {
+                                    <div class="mt-3 p-3 rounded bg-dark border border-warning border-opacity-25 text-white">
+                                        <div class="form-check d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <input class="form-check-input border-warning" type="checkbox" id="usePoints" name="usePoints" value="true" style="cursor: pointer;">
+                                                <label class="form-check-label ms-2 fw-semibold" for="usePoints" style="cursor: pointer;">
+                                                    Sử dụng điểm tích lũy
+                                                </label>
+                                                <div class="small text-secondary mt-1">
+                                                    Bạn có <strong class="text-warning">@ViewBag.CustomerPoints</strong> điểm
+                                                </div>
+                                            </div>
+                                            <span class="badge bg-warning text-dark fw-bold">Sẵn có</span>
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="d-flex justify-content-between mb-2 mt-3 text-danger d-none" id="discount-row">
+                                    <span class="text-secondary small">Giảm giá (Điểm):</span>
+                                    <span class="fw-semibold small" id="discount-display">-0đ</span>
+                                </div>
                                 <div class="d-flex justify-content-between align-items-center pt-3 border-top border-warning border-opacity-20">
-                                    <span class="h6 mb-0 text-white-50 fw-semibold">Tổng tiền thanh toán:</span>
-                                    <span class="h3 mb-0 text-warning fw-bold">@totalAmount.ToString("N0")đ</span>
+                                    <span class="h6 mb-0 text-white-50 fw-semibold">Tổng thanh toán:</span>
+                                    <span class="h3 mb-0 text-warning fw-bold" id="final-price-display">@totalAmount.ToString("N0")đ</span>
+                                </div>
+                                <div class="d-flex justify-content-between small text-success mt-2">
+                                    <span>Điểm nhận thêm:</span>
+                                    <span id="points-earned-display">+0 điểm</span>
                                 </div>
                                 <input type="hidden" asp-for="TotalAmount" value="@totalAmount" />
                                 <button type="submit" class="btn btn-warning btn-lg w-100 mt-4 py-3 fw-bold text-uppercase shadow-gold text-dark border-0 transition-all">
@@ -151,6 +177,52 @@
         </form>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const usePointsCheck = document.getElementById('usePoints');
+        const discountRow = document.getElementById('discount-row');
+        const discountDisplay = document.getElementById('discount-display');
+        const finalPriceDisplay = document.getElementById('final-price-display');
+        const pointsEarnedDisplay = document.getElementById('points-earned-display');
+        
+        const originalTotal = parseFloat('@totalAmount') || 0;
+        const customerPoints = parseInt('@(ViewBag.CustomerPoints ?? 0)') || 0;
+        const accumulatedPoints = parseInt('@(ViewBag.AccumulatedPoints ?? 0)') || 0;
+        
+        let multiplier = 1.0;
+        if (accumulatedPoints >= 500) multiplier = 1.5;
+        else if (accumulatedPoints >= 100) multiplier = 1.2;
+        
+        function updateSummary() {
+            let discount = 0;
+            if (usePointsCheck && usePointsCheck.checked && customerPoints > 0) {
+                const maxPointsToUse = Math.min(customerPoints, Math.floor(originalTotal / 1000));
+                discount = maxPointsToUse * 1000;
+                discountRow.classList.remove('d-none');
+                discountDisplay.textContent = '-' + discount.toLocaleString('vi-VN') + 'đ';
+            } else {
+                if (discountRow) discountRow.classList.add('d-none');
+            }
+            
+            let finalPrice = originalTotal - discount;
+            if (finalPriceDisplay) {
+                finalPriceDisplay.textContent = finalPrice.toLocaleString('vi-VN') + 'đ';
+            }
+            
+            let baseEarned = Math.floor(finalPrice / 10000);
+            let finalEarned = Math.floor(baseEarned * multiplier);
+            if (pointsEarnedDisplay) {
+                pointsEarnedDisplay.textContent = '+' + finalEarned + ' điểm';
+            }
+        }
+        
+        if (usePointsCheck) {
+            usePointsCheck.addEventListener('change', updateSummary);
+        }
+        updateSummary();
+    });
+</script>
 
 <style>
     /* Tổng thể và Nền tảng Luxury */

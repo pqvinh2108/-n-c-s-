@@ -174,9 +174,26 @@ namespace SalonHair.Controllers
         {
             var user = await _context.Users
                 .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Username == User.Identity.Name);
+                .Include(u => u.Customer)
+                .FirstOrDefaultAsync(u => u.Username == User.Identity!.Name);
 
             if (user == null) return NotFound();
+
+            // Tự động tạo bản ghi Customer nếu chưa tồn tại (cho phân hệ Khách hàng)
+            if (user.Customer == null && user.RoleId == 1)
+            {
+                var customer = new Customer
+                {
+                    UserId = user.Id,
+                    Name = user.Username,
+                    Email = user.Email,
+                    Phone = string.Empty
+                };
+                _context.Customers.Add(customer);
+                await _context.SaveChangesAsync();
+                user.Customer = customer;
+            }
+
             return View(user);
         }
 

@@ -221,12 +221,35 @@ namespace SalonHair.Controllers
             return createdCustomer;
         }
 
+        // Helper to get Points Multiplier based on accumulated points
+        private double GetPointsMultiplier(int accumulatedPoints)
+        {
+            if (accumulatedPoints >= 500) return 1.5; // Diamond
+            if (accumulatedPoints >= 100) return 1.2; // Gold
+            return 1.0; // Silver
+        }
+
         // 1. Trang hiển thị Form cho khách nhập (GET)
         [AllowAnonymous]
-        public IActionResult DatLich()
+        public async Task<IActionResult> DatLich()
         {
             // Lấy danh sách dịch vụ từ Database để đổ vào Dropdown
             ViewData["ServiceId"] = new SelectList(_context.Services, "Id", "ServiceName");
+            ViewBag.ServicesList = await _context.Services.ToListAsync();
+
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var user = await _context.Users
+                    .Include(u => u.Customer)
+                    .FirstOrDefaultAsync(u => u.Username == User.Identity.Name);
+                if (user?.Customer != null)
+                {
+                    ViewBag.CustomerPoints = user.Customer.LoyaltyPoints;
+                    ViewBag.AccumulatedPoints = user.Customer.AccumulatedPoints;
+                    ViewBag.CustomerName = user.Customer.Name;
+                    ViewBag.CustomerPhone = user.Customer.Phone;
+                }
+            }
             return View();
         }
 
@@ -234,17 +257,51 @@ namespace SalonHair.Controllers
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DatLich([Bind("CustomerName,Phone,ServiceId,BookingDate")] Booking booking)
+        public async Task<IActionResult> DatLich([Bind("CustomerName,Phone,ServiceId,BookingDate")] Booking booking, bool usePoints = false)
         {
             if (ModelState.IsValid)
             {
                 var currentCustomer = await GetCurrentCustomerAsync(booking.Phone);
+                var service = await _context.Services.FindAsync(booking.ServiceId);
+                double originalPrice = service?.Price ?? 0;
+
                 if (currentCustomer != null)
                 {
                     booking.CustomerId = currentCustomer.Id;
                     booking.CustomerName = string.IsNullOrWhiteSpace(booking.CustomerName)
                         ? currentCustomer.Name
                         : booking.CustomerName;
+
+                    int pointsUsed = 0;
+                    if (usePoints && currentCustomer.LoyaltyPoints > 0)
+                    {
+                        // 1 điểm = 1,000 VNĐ. Điểm sử dụng tối đa bằng giá dịch vụ chia cho 1000.
+                        int maxPointsToUse = (int)Math.Min(currentCustomer.LoyaltyPoints, originalPrice / 1000);
+                        pointsUsed = maxPointsToUse;
+                    }
+
+                    double discountAmount = pointsUsed * 1000;
+                    double finalAmount = originalPrice - discountAmount;
+
+                    // Tính điểm tích luỹ mới nhận được: 10,000 VNĐ thực trả = 1 điểm. Áp dụng thêm hệ số rank.
+                    int basePoints = (int)(finalAmount / 10000);
+                    int pointsEarned = (int)(basePoints * GetPointsMultiplier(currentCustomer.AccumulatedPoints));
+
+                    booking.PointsUsed = pointsUsed;
+                    booking.DiscountAmount = discountAmount;
+                    booking.FinalAmount = finalAmount;
+                    booking.PointsEarned = pointsEarned;
+
+                    // Cập nhật điểm của Customer
+                    currentCustomer.LoyaltyPoints -= pointsUsed;
+                    currentCustomer.LoyaltyPoints += pointsEarned;
+                    currentCustomer.AccumulatedPoints += pointsEarned;
+
+                    _context.Update(currentCustomer);
+                }
+                else
+                {
+                    booking.FinalAmount = originalPrice;
                 }
 
                 _context.Add(booking);
@@ -253,6 +310,20 @@ namespace SalonHair.Controllers
                 TempData["SuccessMessage"] = "Lịch hẹn của bạn đã được ghi nhận. Salon sẽ sớm liên hệ để xác nhận.";
                 return RedirectToAction("History");
             }
+
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var user = await _context.Users
+                    .Include(u => u.Customer)
+                    .FirstOrDefaultAsync(u => u.Username == User.Identity.Name);
+                if (user?.Customer != null)
+                {
+                    ViewBag.CustomerPoints = user.Customer.LoyaltyPoints;
+                    ViewBag.AccumulatedPoints = user.Customer.AccumulatedPoints;
+                }
+            }
+
+            ViewBag.ServicesList = await _context.Services.ToListAsync();
             ViewData["ServiceId"] = new SelectList(_context.Services, "Id", "ServiceName", booking.ServiceId);
             return View(booking);
         }

@@ -34,6 +34,19 @@ namespace SalonHair.Models
         [Display(Name = "Tổng tiền")]
         public double TotalAmount { get; set; }
 
+        // ===== Loyalty Points and Discount =====
+        [Display(Name = "Điểm tích lũy nhận")]
+        public int PointsEarned { get; set; } = 0;
+
+        [Display(Name = "Điểm tích lũy đã dùng")]
+        public int PointsUsed { get; set; } = 0;
+
+        [Display(Name = "Số tiền giảm giá")]
+        public double DiscountAmount { get; set; } = 0;
+
+        [Display(Name = "Tổng thanh toán")]
+        public double FinalAmount { get; set; } = 0;
+
         // Navigation
         public List<OrderDetail> OrderDetails { get; set; } = new();
     }

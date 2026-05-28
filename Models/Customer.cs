@@ -1,4 +1,4 @@
-﻿
+
 using System.ComponentModel.DataAnnotations;
 
 namespace SalonHair.Models
@@ -21,6 +21,11 @@ namespace SalonHair.Models
 
         [EmailAddress]
         public string Email { get; set; } = string.Empty;
+
+        // ===== Loyalty Points =====
+        public int LoyaltyPoints { get; set; } = 0;
+
+        public int AccumulatedPoints { get; set; } = 0;
 
         // ===== Navigation =====
 

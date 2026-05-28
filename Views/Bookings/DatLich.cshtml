@@ -139,8 +139,15 @@
 
                         <div class="mt-3">
                             <label class="form-label fw-semibold">Chọn dịch vụ</label>
-                            <select id="service-select" asp-for="ServiceId" class="form-select form-select-lg" asp-items="ViewBag.ServiceId">
-                                <option value="">-- Chọn dịch vụ --</option>
+                            <select id="service-select" asp-for="ServiceId" class="form-select form-select-lg">
+                                <option value="" data-price="0">-- Chọn dịch vụ --</option>
+                                @if (ViewBag.ServicesList != null)
+                                {
+                                    foreach (var s in (IEnumerable<SalonHair.Models.Service>)ViewBag.ServicesList)
+                                    {
+                                        <option value="@s.Id" data-price="@s.Price">@s.ServiceName - @(s.Price.ToString("N0")) VNĐ</option>
+                                    }
+                                }
                             </select>
                             <div class="service-pills mt-3">
                                 <button type="button" class="service-pill" data-name="Cắt tóc nam"><i class="bi bi-scissors"></i> Cắt tóc nam</button>
@@ -162,13 +169,50 @@
                             </div>
                         </div>
 
+                        @if (ViewBag.CustomerPoints != null && ViewBag.CustomerPoints > 0)
+                        {
+                            <div class="mt-4 p-3 rounded bg-dark border border-warning border-opacity-25 text-white">
+                                <div class="form-check d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <input class="form-check-input border-warning" type="checkbox" id="usePoints" name="usePoints" value="true" style="cursor: pointer;">
+                                        <label class="form-check-label ms-2 fw-semibold" for="usePoints" style="cursor: pointer;">
+                                            Sử dụng điểm tích lũy giảm giá
+                                        </label>
+                                        <div class="small text-secondary mt-1">
+                                            Bạn đang có <strong class="text-warning">@ViewBag.CustomerPoints</strong> điểm (giảm tối đa <strong class="text-warning" id="max-discount-text">0đ</strong>)
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-warning text-dark fw-bold" id="points-badge">Sẵn có</span>
+                                </div>
+                            </div>
+                        }
+
                         <div class="booking-summary mt-4">
-                            <div>
+                            <div class="w-100">
                                 <p class="mb-1 text-uppercase small text-warning fw-semibold">Tóm tắt đặt lịch</p>
                                 <h3 class="h5 mb-1" id="summaryTitle">Chưa chọn dịch vụ</h3>
-                                <p class="mb-0 text-muted" id="summaryMeta">Vui lòng chọn dịch vụ và thời gian để hoàn tất.</p>
+                                <p class="mb-2 text-muted" id="summaryMeta">Vui lòng chọn dịch vụ và thời gian để hoàn tất.</p>
+                                
+                                <div id="price-breakdown" class="d-none mt-2 pt-2 border-top border-secondary small">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-secondary">Giá dịch vụ:</span>
+                                        <span class="text-white fw-semibold" id="original-price-display">0đ</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1 text-danger d-none" id="discount-row">
+                                        <span class="text-secondary">Giảm giá bằng điểm:</span>
+                                        <span id="discount-price-display">-0đ</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fw-bold pt-1 border-top border-secondary text-warning">
+                                        <span>Thực tế thanh toán:</span>
+                                        <span id="final-price-display">0đ</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between small text-success mt-1">
+                                        <span>Điểm tích lũy nhận thêm:</span>
+                                        <span id="points-earned-display">+0 điểm</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="booking-summary__badge" id="summaryBadge">Sẵn sàng</div>
+                            <div class="booking-summary__badge align-self-start mt-2" id="summaryBadge">Sẵn sàng</div>
                         </div>
 
                         <div class="mt-4 d-grid d-md-flex justify-content-between align-items-center gap-3">
@@ -280,6 +324,57 @@
             summaryTitle.textContent = serviceName;
             summaryMeta.textContent = dateText === 'Chưa chọn' ? 'Vui lòng chọn ngày và khung giờ để hoàn tất.' : `Ngày hẹn: ${dateText}`;
             summaryBadge.textContent = bookingDateInput.value ? 'Sẵn sàng gửi' : 'Chưa đủ thông tin';
+
+            const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+            const priceBreakdown = document.getElementById('price-breakdown');
+            const originalPriceDisplay = document.getElementById('original-price-display');
+            const discountRow = document.getElementById('discount-row');
+            const discountPriceDisplay = document.getElementById('discount-price-display');
+            const finalPriceDisplay = document.getElementById('final-price-display');
+            const pointsEarnedDisplay = document.getElementById('points-earned-display');
+            const maxDiscountText = document.getElementById('max-discount-text');
+            const usePointsCheck = document.getElementById('usePoints');
+            
+            const customerPoints = parseInt('@(ViewBag.CustomerPoints ?? 0)');
+            const accumulatedPoints = parseInt('@(ViewBag.AccumulatedPoints ?? 0)');
+            
+            let multiplier = 1.0;
+            if (accumulatedPoints >= 500) multiplier = 1.5;
+            else if (accumulatedPoints >= 100) multiplier = 1.2;
+
+            if (selectedOption && selectedOption.value) {
+                priceBreakdown.classList.remove('d-none');
+                let originalPrice = parseFloat(selectedOption.dataset.price) || 0;
+                originalPriceDisplay.textContent = originalPrice.toLocaleString('vi-VN') + 'đ';
+
+                let discount = 0;
+                let pointsUsed = 0;
+                
+                if (customerPoints > 0) {
+                    const maxPointsToUse = Math.min(customerPoints, Math.floor(originalPrice / 1000));
+                    if (maxDiscountText) {
+                        maxDiscountText.textContent = (maxPointsToUse * 1000).toLocaleString('vi-VN') + 'đ';
+                    }
+                    
+                    if (usePointsCheck && usePointsCheck.checked) {
+                        pointsUsed = maxPointsToUse;
+                        discount = pointsUsed * 1000;
+                        discountRow.classList.remove('d-none');
+                        discountPriceDisplay.textContent = '-' + discount.toLocaleString('vi-VN') + 'đ';
+                    } else {
+                        discountRow.classList.add('d-none');
+                    }
+                }
+
+                let finalPrice = originalPrice - discount;
+                finalPriceDisplay.textContent = finalPrice.toLocaleString('vi-VN') + 'đ';
+
+                let baseEarned = Math.floor(finalPrice / 10000);
+                let finalEarned = Math.floor(baseEarned * multiplier);
+                pointsEarnedDisplay.textContent = '+' + finalEarned + ' điểm';
+            } else {
+                priceBreakdown.classList.add('d-none');
+            }
         }
 
         bookingDateInput.min = getMinDateString();
@@ -295,6 +390,11 @@
         });
 
         serviceSelect.addEventListener('change', updateSummary);
+        
+        const usePointsCheck = document.getElementById('usePoints');
+        if (usePointsCheck) {
+            usePointsCheck.addEventListener('change', updateSummary);
+        }
 
         document.querySelectorAll('.service-pill').forEach(button => {
             button.addEventListener('click', () => {

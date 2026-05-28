@@ -47,7 +47,8 @@
                                     <tr>
                                         <th>Ngày hẹn</th>
                                         <th>Dịch vụ</th>
-                                        <th>Khách hàng</th>
+                                        <th>Thanh toán</th>
+                                        <th>Tích/Tiêu điểm</th>
                                         <th class="text-center">Trạng thái</th>
                                     </tr>
                                 </thead>
@@ -57,7 +58,31 @@
                                         <tr>
                                             <td class="align-middle">@item.BookingDate.ToString("dd/MM/yyyy HH:mm")</td>
                                             <td class="align-middle text-warning fw-bold">@item.Service?.ServiceName</td>
-                                            <td class="align-middle text-secondary">@item.CustomerName</td>
+                                            <td class="align-middle">
+                                                @if (item.DiscountAmount > 0)
+                                                {
+                                                    <span class="text-muted text-decoration-line-through small" style="font-size: 0.8rem;">@item.Service?.Price.ToString("N0") VNĐ</span><br />
+                                                    <span class="text-white fw-bold">@item.FinalAmount.ToString("N0") VNĐ</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-white">@(item.FinalAmount > 0 ? item.FinalAmount.ToString("N0") : (item.Service?.Price ?? 0).ToString("N0")) VNĐ</span>
+                                                }
+                                            </td>
+                                            <td class="align-middle">
+                                                @if (item.PointsUsed > 0)
+                                                {
+                                                    <span class="badge bg-danger mb-1">-@item.PointsUsed dùng</span><br />
+                                                }
+                                                @if (item.PointsEarned > 0)
+                                                {
+                                                    <span class="badge bg-success">+@item.PointsEarned nhận</span>
+                                                }
+                                                else if (item.PointsUsed == 0)
+                                                {
+                                                    <span class="text-muted small">-</span>
+                                                }
+                                            </td>
                                             <td class="text-center align-middle">
                                                 <span class="badge bg-info text-dark">Đã nhận lịch</span>
                                             </td>
@@ -97,9 +122,33 @@
                                         <span class="badge bg-success">Hoàn thành</span>
                                     </div>
                                     <p class="small text-secondary mb-1">Ngày: @order.OrderDate.ToString("dd/MM/yyyy")</p>
-                                    <div class="d-flex justify-content-between">
-                                        <span class="small">Tổng tiền:</span>
-                                        <span class="text-warning fw-bold">@order.TotalAmount.ToString("N0") VNĐ</span>
+                                    
+                                    @if (order.DiscountAmount > 0)
+                                    {
+                                        <div class="d-flex justify-content-between small text-secondary">
+                                            <span>Giá gốc:</span>
+                                            <span class="text-decoration-line-through">@order.TotalAmount.ToString("N0") VNĐ</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between small text-danger">
+                                            <span>Giảm giá:</span>
+                                            <span>-@order.DiscountAmount.ToString("N0") VNĐ</span>
+                                        </div>
+                                    }
+                                    
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="small">Thanh toán:</span>
+                                        <span class="text-warning fw-bold">@(order.FinalAmount > 0 ? order.FinalAmount.ToString("N0") : order.TotalAmount.ToString("N0")) VNĐ</span>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-start gap-2">
+                                        @if (order.PointsUsed > 0)
+                                        {
+                                            <span class="badge bg-danger">-@order.PointsUsed dùng</span>
+                                        }
+                                        @if (order.PointsEarned > 0)
+                                        {
+                                            <span class="badge bg-success">+@order.PointsEarned nhận</span>
+                                        }
                                     </div>
                                 </div>
                             }

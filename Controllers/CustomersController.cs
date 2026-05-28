@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -53,7 +53,7 @@ namespace SalonHair.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Name,Phone,Email")] Customer customer)
+        public async Task<IActionResult> Create([Bind("Id,UserId,Name,Phone,Email,LoyaltyPoints,AccumulatedPoints")] Customer customer)
         {
             if (ModelState.IsValid)
             {
@@ -85,7 +85,7 @@ namespace SalonHair.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Phone,Email")] Customer customer)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,UserId,Name,Phone,Email,LoyaltyPoints,AccumulatedPoints")] Customer customer)
         {
             if (id != customer.Id)
             {

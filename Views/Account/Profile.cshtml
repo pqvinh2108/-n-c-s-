@@ -20,6 +20,93 @@
                     <p><i class="bi bi-calendar-check me-2"></i>Trạng thái: @(Model.IsEmailVerified ? "Đã xác thực" : "Chưa xác thực")</p>
                 </div>
             </div>
+
+            @if (Model.Customer != null)
+            {
+                var customer = Model.Customer;
+                var accumulated = customer.AccumulatedPoints;
+                var currentPoints = customer.LoyaltyPoints;
+                
+                string rankName = "Thành viên Bạc";
+                string rankColor = "text-secondary";
+                string bgGradient = "linear-gradient(135deg, #1f1f2e 0%, #2d2d44 100%)";
+                string cardBorder = "border-secondary";
+                int nextMilestone = 100;
+                
+                if (accumulated >= 500)
+                {
+                    rankName = "Thành viên Kim Cương";
+                    rankColor = "text-info fw-bold";
+                    bgGradient = "linear-gradient(135deg, #112233 0%, #1a3a5c 100%)";
+                    cardBorder = "border-info";
+                    nextMilestone = 500;
+                }
+                else if (accumulated >= 100)
+                {
+                    rankName = "Thành viên Vàng";
+                    rankColor = "text-warning fw-bold";
+                    bgGradient = "linear-gradient(135deg, #2d2400 0%, #4a3e00 100%)";
+                    cardBorder = "border-warning";
+                    nextMilestone = 500;
+                }
+                
+                int progressPercent = 100;
+                if (accumulated < 100)
+                {
+                    progressPercent = (int)(accumulated * 100.0 / 100.0);
+                }
+                else if (accumulated < 500)
+                {
+                    progressPercent = (int)((accumulated - 100) * 100.0 / 400.0);
+                }
+
+                <!-- Thẻ thành viên số -->
+                <div class="card mt-4 text-start shadow-lg border-2 @cardBorder" style="background: @bgGradient; border-radius: 16px; overflow: hidden; position: relative;">
+                    <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(255, 255, 255, 0.05); border-radius: 50%; filter: blur(30px); pointer-events: none;"></div>
+                    
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-uppercase fw-bold text-muted" style="font-size: 0.8rem; letter-spacing: 2px;">SALON HAIR CARD</span>
+                            <span class="@rankColor text-uppercase" style="font-size: 0.85rem;"><i class="bi bi-gem me-1"></i>@rankName</span>
+                        </div>
+                        
+                        <div class="my-4">
+                            <div class="text-secondary small" style="font-size: 0.75rem;">MÃ THÀNH VIÊN</div>
+                            <div class="h4 text-white font-monospace fw-bold mb-0">SH-@customer.Id.ToString("D6")</div>
+                        </div>
+                        
+                        <div class="row align-items-end">
+                            <div class="col-8">
+                                <div class="text-secondary small" style="font-size: 0.75rem;">ĐIỂM TÍCH LŨY</div>
+                                <div class="h2 text-warning fw-bold mb-0">@currentPoints.ToString("N0") <span style="font-size: 1rem; font-weight: normal;" class="text-muted">điểm</span></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div class="d-inline-block bg-white p-1 rounded" style="opacity: 0.85;">
+                                    <i class="bi bi-qr-code text-black" style="font-size: 2.2rem; line-height: 1;"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Tiến độ nâng hạng -->
+                        <div class="mt-4 pt-2 border-top border-secondary">
+                            <div class="d-flex justify-content-between text-secondary small mb-1" style="font-size: 0.75rem;">
+                                <span>Tích lũy trọn đời: <strong>@accumulated</strong>đ</span>
+                                @if (accumulated < 500)
+                                {
+                                    <span>Cần thêm <strong>@(nextMilestone - accumulated)</strong>đ để lên @(accumulated < 100 ? "Vàng" : "Kim Cương")</span>
+                                }
+                                else
+                                {
+                                    <span>Cấp độ tối đa</span>
+                                }
+                            </div>
+                            <div class="progress bg-dark" style="height: 6px;">
+                                <div class="progress-bar bg-warning" role="progressbar" style="width: @progressPercent%" aria-valuenow="@progressPercent" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
         </div>
 
         <!-- Cột bên phải: Các form chỉnh sửa -->

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -33,6 +33,19 @@ namespace SalonHair.Models
         // ===== Thời gian đặt =====
         [Display(Name = "Ngày đặt lịch")]
         public DateTime BookingDate { get; set; }
+
+        // ===== Loyalty Points and Discount =====
+        [Display(Name = "Điểm tích lũy nhận")]
+        public int PointsEarned { get; set; } = 0;
+
+        [Display(Name = "Điểm tích lũy đã dùng")]
+        public int PointsUsed { get; set; } = 0;
+
+        [Display(Name = "Số tiền giảm giá")]
+        public double DiscountAmount { get; set; } = 0;
+
+        [Display(Name = "Tổng thanh toán")]
+        public double FinalAmount { get; set; } = 0;
 
         // ===== Có thể thêm sau =====
         // public string Status { get; set; } = "Pending";
